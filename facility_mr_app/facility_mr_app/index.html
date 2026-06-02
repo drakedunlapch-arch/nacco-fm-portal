@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NACCO Facility Maintenance Portal</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><img src="nacco-logo.jpg" alt="NACCO logo"><div><strong>NACCO</strong><span>Facility Maintenance Portal</span></div></div>
+    <button class="navBtn active" data-view="workOrdersView">Work Order / MR Tracking</button>
+    <button class="navBtn" data-view="scheduleView">Master Schedule</button>
+    <button class="navBtn" data-view="subsView">Subcontractor Database</button>
+    <button class="navBtn" data-view="subDiscoveryView">Subcontractor Discovery</button>
+    <button class="navBtn" data-view="smartsheetView">Smartsheet Updater</button>
+    <div class="navSpacer"></div>
+    <button class="navBtn dashboardBtn" data-view="dashboardView">Dashboard</button>
+  </aside>
+
+  <main class="appShell">
+    <header class="topbar">
+      <div><h1>NACCO Facility Maintenance</h1><p>VCA MR tracking, scheduling, subcontractors, costs, PO values, and Smartsheet updates.</p></div>
+      <button id="newTicketBtn">+ New MR Ticket</button>
+    </header>
+
+    <section id="workOrdersView" class="view activeView">
+      <div class="panel wide">
+        <div class="panelHead"><h2>Work Order / MR Ticket Board</h2><span id="ticketCount">0 tickets</span></div>
+        <div class="filters"><input id="globalSearch" placeholder="Search MR #, hospital, city, status, subcontractor..."/><select id="statusFilter"><option value="">All NACCO statuses</option></select></div>
+        <div id="ticketList" class="kanbanBoard"></div>
+      </div>
+    </section>
+
+    <section id="scheduleView" class="view">
+      <div class="panel"><div class="panelHead"><h2>Master Schedule</h2><span>Events added in MR tickets land here automatically. Click a date to add a schedule note.</span></div><div class="calendarToolbar"><button type="button" id="prevMonthBtn" class="secondaryBtn">‹ Previous</button><strong id="masterMonthLabel"></strong><button type="button" id="nextMonthBtn" class="secondaryBtn">Next ›</button></div><div id="masterCalendar" class="calendarGrid"></div><div id="masterSchedule" class="scheduleList"></div></div>
+    </section>
+
+    <section id="subsView" class="view">
+      <div class="panel">
+        <div class="panelHead"><h2>Subcontractor Database</h2><span>Import subs, assign sub numbers, track W-9/COI, and billing by MR #</span></div>
+        <div class="importRow">
+          <div id="subImportDrop" class="dropzone compactDrop"><strong>Drop Sub CSV / Excel</strong><span>or click to upload</span><input id="subUpload" type="file" accept=".csv,.xlsx,.xls" /></div>
+          <button id="addSubBtn" class="secondaryBtn">+ Add Sub Manually</button>
+          <button id="exportSubsBtn" class="secondaryBtn">Export Subs CSV</button>
+        </div>
+        <div class="filters"><input id="subSearch" placeholder="Search sub name, trade, number, city, contact..."/></div>
+        <div id="subDatabase" class="subDatabase"></div>
+      </div>
+    </section>
+
+    <section id="subDiscoveryView" class="view">
+      <div class="panel">
+        <div class="panelHead"><h2>Subcontractor Discovery</h2><span>Search your subcontractor database by SOW, trade, location, and past use</span></div>
+        <div class="discoveryGrid">
+          <label>Scope of Work / Keywords<textarea id="discoverySow" placeholder="Example: roof leak, drywall patch and paint, sewer backup, HVAC unit replacement..."></textarea></label>
+          <div class="two"><label>Trade<input id="discoveryTrade" placeholder="Roofing, HVAC, plumbing..." /></label><label>Service Address / City / State / ZIP<input id="discoveryLocation" placeholder="Use service address, city/state, ZIP, or hospital name/#" /></label></div>
+          <button id="runDiscoveryBtn">Search Potential Subs</button>
+        </div>
+        <div class="discoveryLayout">
+          <div id="discoveryResults" class="subDatabase"></div>
+          <div class="mapPanel">
+            <div class="panelHead miniHead"><h3>Map View</h3><a id="openMapSearch" target="_blank" href="https://www.google.com/maps/search/subcontractors">Open in Google Maps</a></div>
+            <iframe id="discoveryMap" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=United%20States%20commercial%20contractors&output=embed"></iframe>
+            <div id="mapPins" class="mapPins muted">Run a search to show matching subcontractors by location.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="smartsheetView" class="view">
+      <div class="panel updaterPanel">
+        <h2>Smartsheet CSV Updater</h2>
+        <p>Drop or upload a Smartsheet CSV. The app will scrub the file, create new tickets, and update existing tickets by MR #.</p>
+        <div id="csvDrop" class="dropzone bigDrop"><strong>Drop Smartsheet CSV Here</strong><span>or click below to upload</span><input id="csvUpload" type="file" accept=".csv" /></div>
+        <div id="csvResults" class="simpleList"></div>
+      </div>
+    </section>
+
+    <section id="dashboardView" class="view">
+      <div class="metricGrid">
+        <div class="metric"><span>Open Tickets</span><strong id="openTicketMetric">0</strong></div>
+        <div class="metric"><span>Completed Tickets</span><strong id="completeTicketMetric">0</strong></div>
+        <div class="metric"><span>Total Profit</span><strong id="profitMetric">$0</strong></div>
+        <div class="metric"><span>Avg. Days to Complete</span><strong id="avgCompletionMetric">0</strong></div>
+      </div>
+      <div class="panel"><h2>Profit Over Time</h2><div id="profitTrend" class="trendBox"></div></div>
+      <div class="panel"><h2>Time to Completion</h2><div id="completionList" class="simpleList"></div></div>
+    </section>
+  </main>
+
+  <div id="floatingTicket" class="floating hidden" aria-label="Floating MR Ticket">
+    <div class="floatHeader" id="dragHandle">
+      <div class="headerLeft"><strong id="floatTitle">MR Ticket</strong><button type="button" id="copyHeaderBtn" class="miniBtn">Copy Header</button><button type="button" id="openWindowBtn" class="miniBtn">Open Window</button><span id="lockNotice" class="lockNotice hidden"></span></div>
+      <div><button id="minBtn" type="button">—</button><button id="closeBtn" type="button">×</button></div>
+    </div>
+    <form id="ticketForm" class="ticketForm">
+      <div id="copyRibbon" class="copyRibbon" title="Click to copy ticket header"></div>
+      <section class="statusGrid">
+        <label>Assign To<select name="assignTo"><option>TBD</option><option>Drake</option><option>Cameron</option><option>Reece</option><option>Esteban</option></select></label>
+        <label>Smartsheet Status<select name="internalStatus" id="internalStatusSelect"></select></label>
+        <label>NACCO Status<select name="clientStatus" id="naccoStatusSelect"></select><small>This status controls the ticket board columns.</small></label>
+        <label>Sub #<input name="subNumber" id="subNumberSelect" list="subNumberOptions" placeholder="S1001" /><datalist id="subNumberOptions"></datalist></label>
+        <label>Sub Cost $<input name="subAmount" type="number" step="0.01" placeholder="0.00" /></label>
+        <label>PO Value $<input name="poValue" type="number" step="0.01" placeholder="0.00" /></label>
+      </section>
+
+      <nav class="formTabs"><button type="button" class="formTab active" data-section="overviewSec">Overview</button><button type="button" class="formTab" data-section="financeSec">Finance</button><button type="button" class="formTab" data-section="subSec">Subcontractor</button><button type="button" class="formTab" data-section="filesSec">Files</button><button type="button" class="formTab" data-section="scheduleSec">Schedule</button><button type="button" class="formTab" data-section="commentsSec">Comments</button></nav>
+
+      <section id="overviewSec" class="formSection activeFormSection">
+        <div class="three compactTopFields"><label>Client PO #<input name="clientPo" /></label><label>MR #<input name="mrNumber" required placeholder="MR-00000" /></label><label>Priority<input name="priority" placeholder="Emergency, Urgent, Standard..." /></label></div>
+        <label>Description<textarea name="description" placeholder="Issue, scope requested, notes from Smartsheet..."></textarea></label>
+        <div class="overviewLocationBlock compactLocationBlock">
+          <div class="sectionTitle">Location Details</div>
+          <label>Hospital Search<input id="ticketHospitalSearch" placeholder="Type hospital name or number" /></label><div id="ticketHospitalMatches" class="miniMatches"></div>
+          <div id="overviewLocationSummary" class="overviewLocationSummary"></div>
+          <div class="locationHiddenFields">
+            <input name="hospitalNumber" type="hidden" /><input name="shortName" type="hidden" />
+            <input name="locationName" type="hidden" /><input name="address" type="hidden" />
+            <input name="city" type="hidden" /><input name="state" type="hidden" /><input name="zip" type="hidden" />
+            <input name="hm" type="hidden" /><input name="phone" type="hidden" /><input name="email" type="hidden" />
+          </div>
+          <div class="quickLinks"><a id="phoneLink" href="#">Call Hospital</a><a id="emailLink" href="#">Email HM</a></div>
+        </div>
+        <input type="hidden" name="lastUpdateDate" />
+      </section>
+
+      <section id="financeSec" class="formSection">
+        <div class="four"><label>Sub Cost $<input name="subProposalAmount" type="number" step="0.01" /></label><label>PO Value $<input name="poValue2" type="number" step="0.01" /></label><label>VCA PO #<input name="vcaPoNumber" /></label><label>Client Invoice #<input name="clientInvoiceNumber" /></label></div>
+        <label>Sub Proposal Link<input name="subProposalLink" placeholder="Paste proposal URL" /></label>
+        <div class="actions smallActions"><button type="button" id="proposalTemplateBtn">Generate Proposal CSV</button><button type="button" id="invoiceTemplateBtn">Generate Invoice CSV</button></div>
+        <label>Finance Notes<textarea name="clientFinanceNotes" placeholder="Proposal, PO, invoice, and billing notes..."></textarea></label>
+      </section>
+
+      <section id="subSec" class="formSection">
+        <div class="three"><input name="subName" placeholder="Subcontractor Name"/><input name="subContact" placeholder="Contact"/><input name="subWebsite" placeholder="Website"/></div>
+        <a id="subMoneyLink" href="#" target="_blank" class="moneyLink">Open Sub Proposal</a>
+        <label>Recommendation<textarea name="recommendation" placeholder="Recommended approach / next step..."></textarea></label><button type="button" id="recommendSubsBtn" class="secondaryBtn">Recommend Subs Used Before</button><div id="subRecommendations" class="recommendBox"></div>
+      </section>
+
+      <section id="filesSec" class="formSection">
+        <div class="dropzone" data-drop="subDocs"><strong>Sub Proposal Drop Box</strong><span>Drag/drop proposals, bids, W-9, COI</span><input name="subDocs" type="file" multiple /><textarea name="subScope" placeholder="Scope pulled from sub bid / proposal notes..."></textarea><div id="subDocsList" class="fileList"></div></div>
+        <div class="dropzone" data-drop="attachments"><strong>Photos / Scope Backup Drop Box</strong><span>Drag/drop photos, scope backup, screenshots, closeout pictures</span><input name="attachments" type="file" multiple /><div id="attachmentsList" class="fileList"></div></div>
+      </section>
+
+      <section id="scheduleSec" class="formSection">
+        <div class="calendarToolbar"><button type="button" id="ticketPrevMonthBtn" class="secondaryBtn">‹ Previous</button><strong id="ticketMonthLabel"></strong><button type="button" id="ticketNextMonthBtn" class="secondaryBtn">Next ›</button></div><div id="ticketCalendar" class="calendarGrid ticketCalendar"></div><div class="two"><label>Selected Date<input name="scheduledDate" type="date" /></label><label>Time / Window<input name="scheduledTime" placeholder="8–10 AM, after hours, Saturday..." /></label></div>
+        <label>Schedule Notes<textarea name="scheduleNotes"></textarea></label>
+      </section>
+
+      <section id="commentsSec" class="formSection">
+        <label>Comments / Updates<textarea name="comments" placeholder="Latest update, internal notes, client communication, next steps..."></textarea></label>
+      </section>
+      <div class="actions"><button type="button" id="deleteTicket" class="danger">Delete</button><button type="button" id="exportBtn">Export JSON</button><button type="submit">Save</button><button type="button" id="saveCloseBtn">Save & Close</button></div>
+    </form>
+  </div>
+
+<script src="hospitals.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
