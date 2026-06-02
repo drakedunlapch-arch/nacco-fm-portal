@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NACCO Facility Maintenance | MR Ticket Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div><h1>Facility Maintenance MR Tracker</h1><p>Track VCA Smartsheet MR #s, hospital info, vendors, photos, proposals, W-9s, COIs, and scheduling.</p></div>
+    <button id="newTicketBtn">+ New MR Ticket</button>
+  </header>
+  <main class="dashboard">
+    <section class="panel wide">
+      <div class="panelHead"><h2>Ticket Board</h2><span id="ticketCount">0 tickets</span></div>
+      <div class="filters"><input id="globalSearch" placeholder="Search MR #, hospital, city, status, subcontractor..."/><select id="statusFilter"><option value="">All ticket statuses</option></select></div>
+      <div id="ticketList" class="statusBoard"></div>
+    </section>
+    <section class="panel">
+      <h2>Hospital Master Search</h2>
+      <input id="hospitalSearch" placeholder="Search hospital name, number, city, HM..." />
+      <div id="hospitalResults" class="hospitalResults"></div>
+    </section>
+  </main>
+
+  <div id="floatingTicket" class="floating hidden" aria-label="Floating MR Ticket">
+    <div class="floatHeader" id="dragHandle"><strong id="floatTitle">MR Ticket</strong><div><button id="minBtn">—</button><button id="closeBtn">×</button></div></div>
+    <form id="ticketForm" class="ticketForm">
+      <section class="statusGrid">
+        <label>Assign To<input name="assignTo" /></label>
+        <label>Ticket Status<select name="ticketStatus" id="ticketStatusSelect"></select></label>
+        <label>Internal Status<select name="internalStatus"><option>New</option><option>Site Visit Needed</option><option>Pricing Requested</option><option>Proposal Submitted</option><option>Approved / Scheduling</option><option>Work Scheduled</option><option>Completed</option><option>On Hold</option></select></label>
+        <label>Client Status<select name="clientStatus"><option>Not Updated</option><option>HM Reviewing</option><option>Submitted to VCA</option><option>Approved</option><option>Rejected</option><option>Completed</option></select></label>
+        <label>Finance<select name="financeStatus"><option>Sub Billing Needed</option><option>Sub Billing Received</option><option>Client Billing Ready</option><option>Client Billed</option><option>Paid</option></select></label>
+        <label>Attachments<select name="attachmentStatus"><option>Missing</option><option>Photos Added</option><option>Proposal Added</option><option>W-9 / COI Added</option><option>Complete</option></select></label>
+      </section>
+
+      <section class="bodyGrid">
+        <div class="leftFields">
+          <label>NACCO WO #<input name="naccoWo" /></label>
+          <label>Client PO #<input name="clientPo" /></label>
+          <label>Smartsheet MR #<input name="mrNumber" required placeholder="MR-00000" /></label>
+        </div>
+        <label class="description">Description<textarea name="description" placeholder="Issue, scope requested, notes from Smartsheet..."></textarea></label>
+      </section>
+
+      <section class="midGrid">
+        <div class="locationBox">
+          <h3>Location Details</h3>
+          <label>Hospital Search<input id="ticketHospitalSearch" placeholder="Type hospital name or number" /></label>
+          <div id="ticketHospitalMatches" class="miniMatches"></div>
+          <div class="two"><label>Hospital #<input name="hospitalNumber" /></label><label>Short Name<input name="shortName" /></label></div>
+          <label>Location Name<input name="locationName" /></label>
+          <label>Address<input name="address" /></label>
+          <div class="three"><input name="city" placeholder="City"/><input name="state" placeholder="ST"/><input name="zip" placeholder="ZIP"/></div>
+          <div class="two"><label>HM<input name="hm" /></label><label>Phone<input name="phone" /></label></div>
+        </div>
+        <label class="comments">Comments<textarea name="comments" placeholder="Latest update, internal notes, client communication..."></textarea></label>
+      </section>
+
+      <section class="subGrid">
+        <div><h3>Subcontractor</h3><div class="three"><input name="subName" placeholder="Name"/><input name="subContact" placeholder="Contact"/><input name="subWebsite" placeholder="Website"/></div></div>
+        <label>Recommendation<textarea name="recommendation" placeholder="Recommended approach / next step..."></textarea></label>
+        <div class="dropzone"><strong>Drop Section</strong><span>photos, proposals/bids, W-9, COI</span><input name="files" type="file" multiple /></div>
+      </section>
+
+      <section class="scheduleBox"><h3>Scheduled Work or Assessment</h3><div class="two"><label>Date<input name="scheduledDate" type="date" /></label><label>Time / Window<input name="scheduledTime" placeholder="8–10 AM, after hours, Saturday..." /></label></div><label>Schedule Notes<textarea name="scheduleNotes"></textarea></label></section>
+      <div class="actions"><button type="button" id="deleteTicket" class="danger">Delete</button><button type="button" id="exportBtn">Export JSON</button><button type="submit">Save Ticket</button></div>
+    </form>
+  </div>
+<script src="hospitals.js"></script><script src="app.js"></script>
+</body>
+</html>
